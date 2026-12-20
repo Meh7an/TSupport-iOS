@@ -34,6 +34,21 @@ final class SupportFolderChatsTests: XCTestCase {
         XCTAssertEqual(result, [self.user(1), self.user(4)])
     }
 
+    func testAnAccountResetTriesTheChatsAgain() {
+        let named = [self.user(1), self.user(2), self.user(3)]
+        let attempts = SupportFolderChatsAttempts(resetEpoch: 0, peerIds: Set()).adding([self.user(1), self.user(2)], resetEpoch: 0)
+        XCTAssertEqual(supportFolderChatsToFetch(namedPeerIds: named, attempted: attempts.forResetEpoch(0).peerIds, hasChatListRow: { _ in false }), [self.user(3)])
+        let afterReset = attempts.forResetEpoch(1)
+        XCTAssertEqual(afterReset, SupportFolderChatsAttempts(resetEpoch: 1, peerIds: Set()))
+        XCTAssertEqual(supportFolderChatsToFetch(namedPeerIds: named, attempted: afterReset.peerIds, hasChatListRow: { $0 == self.user(2) }), [self.user(1), self.user(3)])
+    }
+
+    func testABatchFromBeforeAResetIsNotCounted() {
+        let afterReset = SupportFolderChatsAttempts(resetEpoch: 0, peerIds: Set()).forResetEpoch(1)
+        XCTAssertEqual(afterReset.adding([self.user(1)], resetEpoch: 0).peerIds, Set())
+        XCTAssertEqual(afterReset.adding([self.user(1)], resetEpoch: 1).peerIds, Set([self.user(1)]))
+    }
+
     func testBatchesNeverExceedTheLimit() {
         let items = Array(0 ..< 250)
         let batches = supportFolderChatBatches(items, size: supportFolderChatsBatchSize)

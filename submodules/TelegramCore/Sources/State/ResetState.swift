@@ -665,6 +665,7 @@ private func writeAccountReset(postbox: Postbox, network: Network, accountPeerId
         })
         |> mapToSignal { written -> Signal<Never, NoError> in
             if written {
+                supportAccountResetWritten(accountPeerId: accountPeerId)
                 let kept = keptToConfirm.with { $0 }
                 if !kept.ids.isEmpty {
                     // Not awaited: the reset's caller polls again at once, while the confirmation retries until answered (a
